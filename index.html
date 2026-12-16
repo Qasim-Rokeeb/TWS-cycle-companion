@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TWS Cycle Companion</title>
+<meta name="description" content="TWS Cycle Companion by The Wellness Sanctuary: a private menstrual cycle tracker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fdf6f0;--card:#fff;--ink:#4a3b3b;--mut:#8f7c7c;--pink:#e8a0b4;--pinkd:#c9738f;--peach:#f6cdb8;--line:#f0e2dc;--spot:#f3b7c3;--per:#d9677f;--fert:#bfe0cf;--ovu:#7cc2a0;--shadow:0 2px 12px rgba(160,100,100,.1);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#241c1d;--card:#2f2526;--ink:#f3e6e3;--mut:#b9a3a3;--line:#43353a;--pinkd:#e79ab2;--shadow:none;--fert:#2f5444;--spot:#7a4553;--per:#c24b69}}
+:root[data-theme="dark"]{--bg:#241c1d;--card:#2f2526;--ink:#f3e6e3;--mut:#b9a3a3;--line:#43353a;--pinkd:#e79ab2;--shadow:none;--fert:#2f5444;--spot:#7a4553;--per:#c24b69}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:18px 16px 6px;max-width:760px;margin:auto}header h1{margin:0;font:600 1.4rem Georgia,serif;color:var(--pinkd)}header small{color:var(--mut)}
+nav{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5;display:flex;gap:6px;overflow-x:auto;padding:8px 12px;max-width:760px;margin:auto}
+nav button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;border-radius:20px;font-size:.9rem;min-height:40px}
+nav button.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+main{max-width:760px;margin:auto;padding:8px 12px 60px}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:16px;margin:12px 0;border:1px solid var(--line)}
+h2{font:600 1.2rem Georgia,serif;margin:0 0 8px}h3{margin:14px 0 6px;font-size:1rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat{background:var(--bg);border-radius:14px;padding:12px}.stat b{display:block;font-size:1.25rem;color:var(--pinkd)}.stat span{font-size:.8rem;color:var(--mut)}
+button.b,button.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 14px;min-height:44px;font-size:.95rem}
+button.p{background:var(--pinkd);color:#fff;border-color:var(--pinkd)}button.sel{background:var(--peach);border-color:var(--pink);color:#4a3b3b}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;max-width:100%}textarea{width:100%;min-height:80px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal .h{text-align:center;font-size:.75rem;color:var(--mut)}
+.d{aspect-ratio:1;border:2px solid transparent;border-radius:12px;background:var(--bg);color:var(--ink);font-size:.95rem;position:relative;padding:0;min-height:42px}
+.d.per{background:var(--per);color:#fff}.d.spot{background:var(--spot)}.d.pred{border:2px dashed var(--per)}.d.fert{background:var(--fert)}.d.ovu{background:var(--ovu);color:#fff}.d.today{border-color:var(--pinkd);font-weight:700}.d.sel{outline:3px solid var(--peach)}.d.note::after{content:"";position:absolute;right:6px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--pinkd)}.d.per.note::after{background:#fff}
+.lg{display:flex;flex-wrap:wrap;gap:10px;font-size:.78rem;color:var(--mut);margin-top:10px}.lg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-1px}
+.mut{color:var(--mut);font-size:.9rem}table{width:100%;border-collapse:collapse;font-size:.9rem}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.ent{border-bottom:1px solid var(--line);padding:10px 0}.warn{background:var(--peach);color:#4a3b3b;border-radius:12px;padding:10px;font-size:.9rem}
+</style>
+</head>
+<body>
+<header><h1>TWS Cycle Companion</h1><small>Understanding your cycle, one day at a time. · by The Wellness Sanctuary</small></header>
+<nav id="nav"></nav>
+<main id="app"><div class="card">Loading your private space…</div></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const FLOWS=['none','spotting','light','medium','heavy'],SYMS=['Menstrual cramps','Headaches','Bloating','Breast tenderness','Fatigue','Acne','Back pain','Nausea','Mood changes','Other'];
+const MOODS=['Low','Okay','Good','Great'],TABS=['Dashboard','My Calendar','Daily Tracker','Cycle History','My Journal','Learn','Settings'];
+let days={},settings={custom:[],rem:{period:false,daily:false,notes:false},time:'20:00'},tab=0,cur=new Date(),selDate=null,trackDate=iso(new Date()),store=null,demo=false,delArm=false;
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pd(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
+function add(s,n){const d=pd(s);d.setDate(d.getDate()+n);return iso(d)}
+function diff(a,b){return Math.round((Date.UTC(...b.split('-').map((x,i)=>i==1?x-1:+x))-Date.UTC(...a.split('-').map((x,i)=>i==1?x-1:+x)))/864e5)}
+function fmt(s){return s?pd(s).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'—'}
+const isFlow=e=>e&&['light','medium','heavy'].includes(e.flow);
+// ---- calculations
+function periods(){const ds=Object.keys(days).filter(k=>isFlow(days[k])).sort(),ps=[];
+ for(const k of ds){const l=ps[ps.length-1];if(l&&diff(l.end,k)<=2)l.end=k;else ps.push({start:k,end:k})}
+ ps.forEach((p,i)=>{p.dur=diff(p.start,p.end)+1;p.len=ps[i+1]?diff(p.start,ps[i+1].start):null});return ps}
+function stats(){const ps=periods(),ls=ps.filter(p=>p.len&&p.len>=15&&p.len<=60).map(p=>p.len),avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length*10)/10:null;
+ const cl=avg(ls),pdur=avg(ps.map(p=>p.dur)),last=ps[ps.length-1];let next=null,ov=null;
+ if(cl&&last){next=add(last.start,Math.round(cl));ov=add(next,-14)}
+ return{ps,cl,pdur,last,next,ov,n:ls.length}}
+function dayInfo(k,S){const e=days[k],c=[];if(isFlow(e))c.push('per');else if(e&&e.flow=='spotting')c.push('spot');
+ if(S.next&&k>=S.next&&k<add(S.next,Math.round(S.pdur||5))&&!isFlow(e))c.push('pred');
+ if(S.ov){let o=S.ov;for(let i=0;i<2;i++){const oo=add(o,-Math.round(S.cl)*i);if(k==oo)c.push('ovu');else if(k>=add(oo,-5)&&k<=add(oo,1)&&k<add(S.last.start,Math.round(S.cl)*3))c.push('fert')}}
+ if(e&&(e.note||'').trim())c.push('note');return c}
+// ---- persistence (saved in this browser, on this device)
+const KEY='tws_cycle_companion_v1';
+function load(){try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v){days=v.days||{};settings={...settings,...(v.settings||{})}}}catch(e){}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({days,settings}));return true}catch(e){alert('Could not save in this browser. Please check that site storage is not blocked or full, and export a backup.');return false}}
+async function saveDay(k,e){const empty=(!e.flow||e.flow=='none')&&!Object.keys(e.symptoms||{}).length&&!e.note&&!e.mood&&!e.energy&&!e.sleep&&!e.wellbeing&&!e.discomfort;
+ if(empty)delete days[k];else days[k]={...e,date:k};persist();render()}
+async function saveSet(){persist()}
+function init(){load();render()}
+// ---- day form
+function form(k,box,onDone){const e=JSON.parse(JSON.stringify(days[k]||{flow:'none',symptoms:{}}));e.symptoms=e.symptoms||{};
+ const all=[...SYMS,...(settings.custom||[])];
+ const sc=(a,v)=>`<div class="row">${a.map(x=>`<button class="chip ${String(v)==String(x[0])?'sel':''}" data-v="${esc(x[0])}">${esc(x[1])}</button>`).join('')}</div>`;
+ const sel=(id,lab,max,min=1)=>`<label>${lab}<br><select id="${id}"><option value="">–</option>${Array.from({length:max-min+1},(_,i)=>i+min).map(n=>`<option ${e[id]==n?'selected':''}>${n}</option>`).join('')}</select></label> `;
+ box.innerHTML=`<h2>${fmt(k)}</h2><h3>Flow</h3><div class="row" id="fl">${FLOWS.map(f=>`<button class="chip ${e.flow==f?'sel':''}" data-f="${f}">${f[0].toUpperCase()+f.slice(1)}${f=='none'?' flow':''}</button>`).join('')}</div>
+ <h3>Symptoms <span class="mut">(tap to select, then set severity)</span></h3><div class="row" id="sy">${all.map(s=>`<button class="chip ${e.symptoms[s]?'sel':''}" data-s="${esc(s)}">${esc(s)}${e.symptoms[s]?' · '+['','mild','moderate','severe'][e.symptoms[s]]:''}</button>`).join('')}</div>
+ <div class="row"><input id="cs" placeholder="Add a custom symptom" maxlength="40"><button class="b" id="csb">Add</button></div>
+ <h3>Mood &amp; wellness</h3><div class="row" id="mo">${MOODS.map(m=>`<button class="chip ${e.mood==m?'sel':''}" data-m="${m}">${m}</button>`).join('')}</div>
+ <div class="row">${sel('energy','Energy (1–5)',5)}${sel('sleep','Sleep quality (1–5)',5)}${sel('wellbeing','Wellbeing (1–5)',5)}${sel('discomfort','Discomfort (0–5)',5,0)}</div>
+ <h3>Note / journal</h3><textarea id="nt" placeholder="Anything you'd like to remember about today…">${esc(e.note||'')}</textarea>
+ <div class="row"><button class="b p" id="sv">Save</button><button class="b" id="dl">Delete entry</button></div>`;
+ box.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{e.flow=b.dataset.f;sync();form2()});
+ box.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{e.mood=e.mood==b.dataset.m?'':b.dataset.m;sync();form2()});
+ box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const s=b.dataset.s;e.symptoms[s]=(e.symptoms[s]||0)>=3?0:(e.symptoms[s]||0)+1;if(!e.symptoms[s])delete e.symptoms[s];sync();form2()});
+ function sync(){['energy','sleep','wellbeing','discomfort'].forEach(i=>e[i]=$('#'+i).value);e.note=$('#nt').value}
+ function form2(){days[k]=days[k]||{};const keep=days[k];days[k]=keep;const tmp=e;form.last=tmp;drawAgain()}
+ function drawAgain(){const saved=days[k];days[k]=saved;const prev=days[k];const hold=JSON.parse(JSON.stringify(e));days[k]=prev;formRe(hold)}
+ function formRe(h){const bak=days[k];days[k]=h;form(k,box,onDone);days[k]=bak;if(!bak)delete days[k]}
+ $('#csb').onclick=()=>{const v=$('#cs').value.trim();if(v&&!all.includes(v)){settings.custom=[...(settings.custom||[]),v];saveSet();sync();e.symptoms[v]=1;form2()}};
+ $('#sv').onclick=async()=>{sync();await saveDay(k,e);onDone&&onDone()};
+ $('#dl').onclick=async()=>{await saveDay(k,{flow:'none',symptoms:{}});onDone&&onDone()}}
+// ---- views
+function dash(){const S=stats(),t=iso(new Date());let cd=S.last?diff(S.last.start,t)+1:null,ph='';
+ if(S.cl&&S.last&&cd>0&&cd<=S.cl+7){ph=cd<=Math.round(S.pdur)?'Menstrual':t<add(S.ov||t,-1)?'Follicular':Math.abs(diff(t,S.ov))<=1?'Ovulation (estimated)':'Luteal'}
+ return`<div class="card"><h2>Welcome back</h2><p class="mut">Your records are saved privately in this browser on this device. Use Settings to export a backup.</p>
+ <div class="grid"><div class="stat"><b>${cd&&cd>0&&cd<120?'Day '+cd:'—'}</b><span>Current cycle day</span></div><div class="stat"><b>${ph||'—'}</b><span>Estimated phase</span></div>
+ <div class="stat"><b>${S.next?fmt(S.next):'—'}</b><span>Next period (estimate)</span></div><div class="stat"><b>${S.last?fmt(S.last.start):'—'}</b><span>Last period started</span></div>
+ <div class="stat"><b>${S.cl?S.cl+' days':'—'}</b><span>Average cycle length</span></div><div class="stat"><b>${S.pdur?S.pdur+' days':'—'}</b><span>Average period length</span></div></div>
+ ${S.cl?'':'<p class="mut">Log the first day of at least two periods to see estimates. Until then, no predictions are shown.</p>'}
+ <div class="row"><button class="b p" onclick="trackDate=iso(new Date());go(2)">Track today</button><button class="b" onclick="go(1)">Open calendar</button></div>
+ <p class="mut">Predictions are estimates based on your own records. They are not medical advice, and cycles naturally vary.</p></div>`}
+function calv(){const S=stats(),y=cur.getFullYear(),m=cur.getMonth(),first=new Date(y,m,1),n=new Date(y,m+1,0).getDate(),t=iso(new Date());
+ let h=`<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><button class="b" id="pv">‹</button><h2 style="margin:0">${first.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</h2><button class="b" id="nx">›</button></div><div class="cal">${['S','M','T','W','T','F','S'].map(x=>`<div class="h">${x}</div>`).join('')}${'<div></div>'.repeat(first.getDay())}`;
+ for(let i=1;i<=n;i++){const k=iso(new Date(y,m,i));h+=`<button class="d ${dayInfo(k,S).join(' ')} ${k==t?'today':''} ${k==selDate?'sel':''}" data-k="${k}">${i}</button>`}
+ h+=`</div><div class="lg"><span><i style="background:var(--per)"></i>Period</span><span><i style="background:var(--spot)"></i>Spotting</span><span><i style="border:2px dashed var(--per)"></i>Predicted period</span><span><i style="background:var(--fert)"></i>Fertile window (est.)</span><span><i style="background:var(--ovu)"></i>Ovulation (est.)</span><span><i style="background:var(--pinkd);border-radius:50%"></i>Note saved</span></div></div><div class="card" id="pn" ${selDate?'':'hidden'}></div>`;return h}
+function hist(){const S=stats(),ps=S.ps.slice().reverse();
+ const lens=S.ps.filter(p=>p.len),mx=Math.max(35,...lens.map(p=>p.len)),bw=300/Math.max(lens.length,1);
+ const bars=lens.map((p,i)=>`<rect x="${i*bw+4}" y="${110-p.len/mx*100}" width="${Math.max(bw-10,6)}" height="${p.len/mx*100}" rx="5" fill="var(--pink)"/><text x="${i*bw+bw/2}" y="124" font-size="9" text-anchor="middle" fill="var(--mut)">${p.len}</text>`).join('');
+ const cnt={};Object.values(days).forEach(e=>Object.keys(e.symptoms||{}).forEach(s=>cnt[s]=(cnt[s]||0)+1));const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,6),tm=top[0]?top[0][1]:1;
+ return`<div class="card"><h2>Cycle history</h2><div class="grid"><div class="stat"><b>${S.cl?S.cl+' days':'—'}</b><span>Avg cycle length</span></div><div class="stat"><b>${S.pdur?S.pdur+' days':'—'}</b><span>Avg period length</span></div></div>
+ <h3>Cycle length trend</h3>${lens.length?`<svg viewBox="0 0 308 130" width="100%" role="img" aria-label="Cycle lengths">${bars}</svg>`:'<p class="mut">Needs two or more logged periods.</p>'}
+ <h3>Past periods</h3>${ps.length?`<table><tr><th>Start</th><th>End</th><th>Days</th><th>Cycle</th></tr>${ps.map(p=>`<tr><td>${fmt(p.start)}</td><td>${fmt(p.end)}</td><td>${p.dur}</td><td>${p.len||'—'}</td></tr>`).join('')}</table>`:'<p class="mut">No periods recorded yet.</p>'}
+ <h3>Most recorded symptoms</h3>${top.length?top.map(([s,c])=>`<div style="margin:4px 0"><span class="mut">${esc(s)} (${c})</span><div style="height:8px;border-radius:6px;background:var(--peach);width:${c/tm*100}%"></div></div>`).join(''):'<p class="mut">None yet.</p>'}
+ <p class="mut">These charts only show what you recorded. They are not a diagnosis. If something worries you, speak to a healthcare professional.</p></div>
+ <div class="card"><h2>Add a past period</h2><div class="row"><label>First day<br><input type="date" id="ps"></label><label>Last day<br><input type="date" id="pe"></label></div><button class="b p" id="pa">Add period</button><p class="mut">Fills those dates as medium flow. You can edit each day in the calendar afterwards.</p></div>`}
+function jour(){const es=Object.values(days).filter(e=>(e.note||'').trim()).sort((a,b)=>b.date.localeCompare(a.date));
+ return`<div class="card"><h2>My journal</h2><div class="row"><input type="date" id="jd" value="${iso(new Date())}"></div><textarea id="jt" placeholder="Write a note for this date…"></textarea><button class="b p" id="jb">Save note</button></div>
+ <div class="card">${es.length?es.map(e=>`<div class="ent"><b>${fmt(e.date)}</b><p style="white-space:pre-wrap;margin:4px 0">${esc(e.note)}</p><button class="b" data-ed="${e.date}">Edit</button> <button class="b" data-rm="${e.date}">Delete</button></div>`).join(''):'<p class="mut">No notes yet.</p>'}</div>`}
+const LEARN=[['Understanding the menstrual cycle','A cycle is counted from the first day of one period to the day before the next. Many adults have cycles between 21 and 35 days. Hormones rise and fall through four broad phases: menstruation, the follicular phase, ovulation, and the luteal phase.'],['Menstrual hygiene','Change pads or tampons every 4–8 hours, wash hands before and after, and choose products that suit your flow. Menstrual cups and period underwear are other options. Never leave a tampon in longer than the label advises.'],['Common symptoms','Cramps, bloating, tender breasts, headaches, tiredness and mood changes are common around a period. Heat, rest, gentle movement and fluids help some people.'],['Cycle variations','Stress, sleep, travel, illness, changes in weight or exercise, and life stages can shift timing. A cycle that varies by a few days is common, especially in the first years after periods start and near menopause.'],['When to seek medical attention','See a healthcare professional if you have very heavy bleeding (soaking through a product every hour for several hours), severe pain that stops daily life, periods that stop for 3 months or more without pregnancy, bleeding between periods, or a sudden change that worries you.']];
+function learn(){return`<div class="card"><h2>Learn with The Wellness Sanctuary</h2><p class="mut">General education only, kept separate from your records. It is not personal medical advice.</p>${LEARN.map(l=>`<details class="ent"><summary><b>${l[0]}</b></summary><p>${l[1]}</p></details>`).join('')}</div>`}
+function sett(){const r=settings.rem;const tg=(k,l)=>`<label style="display:block;margin:8px 0"><input type="checkbox" data-r="${k}" ${r[k]?'checked':''}> ${l}</label>`;
+ return`<div class="card"><h2>Reminders</h2><p class="mut">Off by default. Reminders appear only while this page is open, and only after you allow notifications.</p>${tg('period','Expected period dates')}${tg('daily','Daily tracking')}${tg('notes','Personal notes')}<label>Time<br><input type="time" id="rt" value="${settings.time}"></label></div>
+ <div class="card"><h2>Your data</h2><div class="row"><button class="b" id="ex">Export backup</button><button class="b" id="im">Restore backup</button><input type="file" id="imf" accept="application/json,.json" hidden><button class="b" id="del">${delArm?'Tap again to permanently delete everything':'Delete all my records'}</button></div></div>
+ <div class="card"><h2>Privacy</h2><p class="mut">What is collected: only what you enter here. Where it is stored: only in this browser on this device (local storage). It is never sent to a server, so nobody else, including The Wellness Sanctuary, can see it. Clearing your browser data, using private browsing, or switching device or browser will remove or hide it, so export a backup regularly. You can export or permanently delete everything at any time.</p></div>`}
+// ---- wiring
+function go(i){tab=i;render()}
+function render(){$('#nav').innerHTML=TABS.map((t,i)=>`<button class="${i==tab?'on':''}" data-t="${i}">${t}</button>`).join('');$('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>go(+b.dataset.t));
+ const a=$('#app');a.innerHTML=[dash,calv,()=>`<div class="card"><div class="row"><input type="date" id="td" value="${trackDate}"></div><div id="tf"></div></div>`,hist,jour,learn,sett][tab]();
+ if(tab==1){$('#pv').onclick=()=>{cur.setMonth(cur.getMonth()-1);render()};$('#nx').onclick=()=>{cur.setMonth(cur.getMonth()+1);render()};
+  a.querySelectorAll('.d').forEach(b=>b.onclick=()=>{selDate=b.dataset.k;render()});if(selDate){$('#pn').hidden=false;form(selDate,$('#pn'),()=>{})}}
+ if(tab==2){$('#td').onchange=e=>{trackDate=e.target.value||trackDate;render()};form(trackDate,$('#tf'))}
+ if(tab==3)$('#pa').onclick=async()=>{const s=$('#ps').value,e=$('#pe').value;if(!s||!e||e<s||diff(s,e)>14)return alert('Please choose a valid start and end date (up to 15 days).');for(let k=s;k<=e;k=add(k,1))if(!isFlow(days[k]))await saveDay(k,{...(days[k]||{}),flow:'medium',symptoms:(days[k]||{}).symptoms||{}})};
+ if(tab==4){$('#jb').onclick=async()=>{const k=$('#jd').value,t=$('#jt').value.trim();if(k&&t)await saveDay(k,{...(days[k]||{flow:'none',symptoms:{}}),note:t})};
+  a.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{$('#jd').value=b.dataset.ed;$('#jt').value=days[b.dataset.ed].note;$('#jt').focus()});
+  a.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>saveDay(b.dataset.rm,{...days[b.dataset.rm],note:''}))}
+ if(tab==6){a.querySelectorAll('[data-r]').forEach(c=>c.onchange=async()=>{if(c.checked&&window.Notification&&Notification.permission=='default')await Notification.requestPermission();settings.rem[c.dataset.r]=c.checked;saveSet()});
+  $('#rt').onchange=e=>{settings.time=e.target.value;saveSet()};
+  $('#ex').onclick=()=>{const blob=new Blob([JSON.stringify({exported:new Date().toISOString(),settings,days:Object.values(days)},null,2)],{type:'application/json'}),u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download='tws-cycle-records.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+  $('#im').onclick=()=>$('#imf').click();
+  $('#imf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const v=JSON.parse(r.result);if(!Array.isArray(v.days))throw 0;const nd={};v.days.forEach(x=>{if(x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date))nd[x.date]=x});days=nd;if(v.settings)settings={...settings,...v.settings};persist();alert('Backup restored.');render()}catch(x){alert('That file is not a valid TWS Cycle Companion backup.')}};r.readAsText(f)};
+  $('#del').onclick=()=>{if(!delArm){delArm=true;return render()}delArm=false;days={};settings={custom:[],rem:{period:false,daily:false,notes:false},time:'20:00'};persist();render()}}}
+setInterval(()=>{if(!window.Notification||Notification.permission!='granted')return;const n=new Date(),hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),t=iso(n);if(hm!=settings.time||window._r==t+hm)return;window._r=t+hm;const S=stats();
+ if(settings.rem.daily)new Notification('TWS Cycle Companion',{body:'Time for today\u2019s check-in.'});
+ if(settings.rem.period&&S.next&&diff(t,S.next)>=0&&diff(t,S.next)<=2)new Notification('TWS Cycle Companion',{body:'Your period is estimated to start around '+fmt(S.next)+'.'});
+ if(settings.rem.notes)new Notification('TWS Cycle Companion',{body:'Anything you\u2019d like to note today?'})},30000);
+init();
+</script>
+</body>
+</html>
